@@ -16,7 +16,7 @@ struct AppShellView: View {
             let bottomChromeHeight = AppShellMetrics.bottomChromeHeight
 
             ZStack(alignment: .bottomLeading) {
-                selectedPage.accentColor
+                selectedPage.palette.background
                     .ignoresSafeArea()
                     .animation(.spring(response: 0.34, dampingFraction: 0.88), value: selectedPage)
 
@@ -231,22 +231,34 @@ private struct CollapsedDialSliver: View {
 }
 
 private struct BottomChromeLayer: View {
+    @EnvironmentObject private var model: AppModel
+
     var body: some View {
+        let theme = model.customizationSettings.overlayTheme
+        let tokens = ReceptacleOverlayTokens.tokens(for: theme, pagePalette: .neutral)
+
         VStack(spacing: 0) {
             Spacer(minLength: 0)
 
             BottomPanelShape(bottomCornerRadius: 12)
-                .fill(.ultraThinMaterial)
+                .fill(theme == .sketch ? Color.white : .ultraThinMaterial)
                 .overlay {
                     RoundedRectangle(cornerRadius: 0, style: .continuous)
                         .fill(Color.white.opacity(0.18))
                 }
                 .overlay(alignment: .top) {
-                    Rectangle()
-                        .fill(Color.white.opacity(0.24))
-                        .frame(height: 1)
+                    if theme == .sketch {
+                        SketchWavyLine(points: 20, amplitude: 1.2)
+                            .stroke(tokens.cardStroke, lineWidth: tokens.strokeWidth)
+                            .frame(height: 2)
+                    } else {
+                        Rectangle()
+                            .fill(tokens.cardStroke)
+                            .frame(height: tokens.strokeWidth)
+                    }
                 }
                 .frame(height: AppShellMetrics.bottomChromeHeight)
+                .shadow(color: .black.opacity(tokens.shadowOpacity), radius: tokens.shadowRadius, x: 0, y: tokens.shadowYOffset)
         }
     }
 }

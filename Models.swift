@@ -1,6 +1,20 @@
 import Foundation
 import SwiftUI
 
+enum ReceptacleOverlayTheme: String, Codable, CaseIterable, Identifiable {
+    case standard
+    case sketch
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .standard: return "Standard"
+        case .sketch: return "Sketch"
+        }
+    }
+}
+
 enum AppTheme: String, Codable, CaseIterable, Identifiable {
     case appleBasic
     case appleUltra
@@ -24,6 +38,99 @@ enum AppTheme: String, Codable, CaseIterable, Identifiable {
         case .yellowRainbow: return "Yellow/Rainbow"
         case .scatteredPastel: return "Scattered Pastel"
         }
+    }
+}
+
+struct ReceptaclePagePalette {
+    let background: Color
+    let primaryInk: Color
+    let accent: Color
+    let surface: Color
+    let mutedInk: Color
+
+    static let neutral = ReceptaclePagePalette(
+        background: .white,
+        primaryInk: Color(hex: "#111111"),
+        accent: Color(hex: "#B477DB"),
+        surface: .white,
+        mutedInk: Color(hex: "#111111").opacity(0.6)
+    )
+}
+
+struct ReceptacleOverlayTokens {
+    let cardFill: Color
+    let cardStroke: Color
+    let primaryStroke: Color
+    let secondaryStroke: Color
+    let shadowOpacity: Double
+    let shadowRadius: CGFloat
+    let shadowYOffset: CGFloat
+    let cornerRadius: CGFloat
+    let controlCornerRadius: CGFloat
+    let strokeWidth: CGFloat
+    let usesHatching: Bool
+    let usesSketchDecoration: Bool
+
+    static func tokens(for theme: ReceptacleOverlayTheme, pagePalette: ReceptaclePagePalette) -> ReceptacleOverlayTokens {
+        switch theme {
+        case .standard:
+            return ReceptacleOverlayTokens(
+                cardFill: .white,
+                cardStroke: Color.black.opacity(0.15),
+                primaryStroke: Color(hex: "#111111"),
+                secondaryStroke: Color(hex: "#111111").opacity(0.4),
+                shadowOpacity: 0.12,
+                shadowRadius: 8,
+                shadowYOffset: 4,
+                cornerRadius: 18,
+                controlCornerRadius: 12,
+                strokeWidth: 1,
+                usesHatching: false,
+                usesSketchDecoration: false
+            )
+        case .sketch:
+            return ReceptacleOverlayTokens(
+                cardFill: .white.opacity(0.9),
+                cardStroke: Color(hex: "#111111"),
+                primaryStroke: Color(hex: "#111111"),
+                secondaryStroke: Color(hex: "#111111").opacity(0.6),
+                shadowOpacity: 0,
+                shadowRadius: 0,
+                shadowYOffset: 0,
+                cornerRadius: 12,
+                controlCornerRadius: 8,
+                strokeWidth: 1.5,
+                usesHatching: true,
+                usesSketchDecoration: true
+            )
+        }
+    }
+}
+
+extension Color {
+    init(hex: String) {
+        let hex = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        var int: UInt64 = 0
+        Scanner(string: hex).scanHexInt64(&int)
+        let a, r, g, b: UInt64
+        switch hex.count {
+        case 3: // RGB (12-bit)
+            (a, r, g, b) = (255, (int >> 8) * 17, (int >> 4 & 0xF) * 17, (int & 0xF) * 17)
+        case 6: // RGB (24-bit)
+            (a, r, g, b) = (255, int >> 16, int >> 8 & 0xFF, int & 0xFF)
+        case 8: // ARGB (32-bit)
+            (a, r, g, b) = (int >> 24, int >> 16 & 0xFF, int >> 8 & 0xFF, int & 0xFF)
+        default:
+            (a, r, g, b) = (1, 1, 1, 0)
+        }
+
+        self.init(
+            .sRGB,
+            red: Double(r) / 255,
+            green: Double(g) / 255,
+            blue: Double(b) / 255,
+            opacity: Double(a) / 255
+        )
     }
 }
 
@@ -1561,6 +1668,7 @@ enum LinkPreviewFetchPolicy: String, Codable, CaseIterable, Identifiable {
 struct AppCustomizationSettings: Hashable, Codable {
     var appearanceMode: AppAppearanceMode
     var theme: AppTheme
+    var overlayTheme: ReceptacleOverlayTheme
     var fontChoice: AppFontChoice
     var itemViewMode: ItemViewMode
     var enabledMoodMetrics: [String]
@@ -1574,6 +1682,7 @@ struct AppCustomizationSettings: Hashable, Codable {
     static let `default` = AppCustomizationSettings(
         appearanceMode: .system,
         theme: .appleBasic,
+        overlayTheme: .standard,
         fontChoice: .system,
         itemViewMode: .fancy,
         enabledMoodMetrics: ["moneyAvailable", "teslaBatteryPercent", "weedLeftPercent"],

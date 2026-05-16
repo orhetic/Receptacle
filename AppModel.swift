@@ -1,7 +1,7 @@
 import Foundation
 
 private extension ItemAccentColor {
-    var atlaslaTintName: String? {
+    var receptacleTintName: String? {
         switch self {
         case .none:
             return nil
@@ -1215,8 +1215,8 @@ final class AppModel: ObservableObject {
         }
     }
 
-    var atlaslaTagCloud: [AppTag] {
-        let observed = observedAtlaslaTags()
+    var tagCloud: [AppTag] {
+        let observed = observedTags()
         var metadataByNormalized: [String: TagMetadata] = [:]
 
         for metadata in tagMetadata {
@@ -1237,7 +1237,7 @@ final class AppModel: ObservableObject {
             tagsByName[key] = AppTag(
                 id: existing?.id ?? UUID(),
                 name: canonicalName,
-                tintName: metadata?.color.atlaslaTintName ?? existing?.tintName,
+                tintName: metadata?.color.receptacleTintName ?? existing?.tintName,
                 usageCount: (existing?.usageCount ?? 0) + usageCount,
                 createdAt: existing?.createdAt ?? metadata?.createdAt ?? Date(),
                 updatedAt: max(existing?.updatedAt ?? .distantPast, metadata?.updatedAt ?? .distantPast)
@@ -1249,7 +1249,7 @@ final class AppModel: ObservableObject {
             guard tagsByName[key] == nil else { continue }
             tagsByName[key] = AppTag(
                 name: metadata.name,
-                tintName: metadata.color.atlaslaTintName,
+                tintName: metadata.color.receptacleTintName,
                 usageCount: 0,
                 createdAt: metadata.createdAt,
                 updatedAt: metadata.updatedAt
@@ -1264,15 +1264,15 @@ final class AppModel: ObservableObject {
         }
     }
 
-    var atlaslaMoodLogs: [MoodLog] {
+    var recentMoodLogs: [MoodLog] {
         let liveEntries = moodEntries
             .filter { $0.archivedAt == nil }
             .sorted { $0.entryDate > $1.entryDate }
 
         guard !liveEntries.isEmpty else { return [] }
 
-        let tagCloud = atlaslaTagCloud
-        let tagLookup = Dictionary(uniqueKeysWithValues: tagCloud.map { ($0.normalizedName, $0) })
+        let activeTagCloud = tagCloud
+        let tagLookup = Dictionary(uniqueKeysWithValues: activeTagCloud.map { ($0.normalizedName, $0) })
 
         return liveEntries.prefix(8).map { entry in
             let tags = entry.normalizedMoodTags.map { rawTag -> AppTag in
@@ -1286,7 +1286,7 @@ final class AppModel: ObservableObject {
             return MoodLog(
                 id: entry.id,
                 createdAt: entry.entryDate,
-                moodLabel: atlaslaMoodLabel(for: entry),
+                moodLabel: moodLabel(for: entry),
                 energy: max(0, min(1, 1 - (Double(entry.tiredness) / 10))),
                 stress: max(0, min(1, Double(entry.stress) / 10)),
                 pain: max(0, min(1, Double(entry.bodyDiscomfort) / 10)),
@@ -1467,7 +1467,7 @@ final class AppModel: ObservableObject {
             }
     }
 
-    private func observedAtlaslaTags() -> (counts: [String: Int], displayNames: [String: String]) {
+    private func observedTags() -> (counts: [String: Int], displayNames: [String: String]) {
         var counts: [String: Int] = [:]
         var displayNames: [String: String] = [:]
 
@@ -1496,7 +1496,7 @@ final class AppModel: ObservableObject {
         return (counts, displayNames)
     }
 
-    private func atlaslaMoodLabel(for entry: MoodEntry) -> String {
+    private func moodLabel(for entry: MoodEntry) -> String {
         if entry.isCrisis {
             return MoodEntry.crisisBadgeTitle
         }

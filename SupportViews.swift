@@ -94,20 +94,47 @@ private struct CommandCenterDismissKeyboardToolbarModifier: ViewModifier {
 }
 
 private struct CommandPageBackgroundModifier: ViewModifier {
+    @EnvironmentObject private var model: AppModel
+    var page: AppPage? = nil
+
+    func body(content: Content) -> some View {
+        let palette = page?.palette ?? .neutral
+        content
+            .background(palette.background.ignoresSafeArea())
+    }
+}
+
+private struct CommandCardSurfaceModifier: ViewModifier {
+    @EnvironmentObject private var model: AppModel
+    var page: AppPage? = nil
+    var applyOverlay: Bool = false
+
+    func body(content: Content) -> some View {
+        let palette = page?.palette ?? .neutral
+        let theme = applyOverlay ? model.customizationSettings.overlayTheme : .standard
+        let tokens = ReceptacleOverlayTokens.tokens(for: theme, pagePalette: palette)
+
+        content
+            .background(tokens.cardFill, in: RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous))
+            .overlay {
+                if theme == .sketch {
+                    SketchBox()
+                        .stroke(tokens.cardStroke, lineWidth: tokens.strokeWidth)
+                } else {
+                    RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous)
+                        .strokeBorder(tokens.cardStroke, lineWidth: tokens.strokeWidth)
+                }
+            }
+            .shadow(color: .black.opacity(tokens.shadowOpacity), radius: tokens.shadowRadius, x: 0, y: tokens.shadowYOffset)
+    }
+}
+
+private struct CommandFormBackgroundModifier: ViewModifier {
+    @EnvironmentObject private var model: AppModel
+
     func body(content: Content) -> some View {
         content
-            .background(
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.98, green: 0.97, blue: 0.95),
-                        Color(red: 0.95, green: 0.96, blue: 0.99),
-                        Color(red: 0.99, green: 0.93, blue: 0.96)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
-            )
+            .background(Color.white.ignoresSafeArea())
     }
 }
 
@@ -165,19 +192,25 @@ struct EntityIconBadge: View {
 }
 
 struct ReceptaclePageHeader<Content: View>: View {
+    @EnvironmentObject private var model: AppModel
     var title: String
     var systemImage: String
     var iconColor: Color = .accentColor
+    var applyOverlay: Bool = false
     var content: Content
 
-    init(title: String, systemImage: String, iconColor: Color = .accentColor, @ViewBuilder content: () -> Content) {
+    init(title: String, systemImage: String, iconColor: Color = .accentColor, applyOverlay: Bool = false, @ViewBuilder content: () -> Content) {
         self.title = title
         self.systemImage = systemImage
         self.iconColor = iconColor
+        self.applyOverlay = applyOverlay
         self.content = content()
     }
 
     var body: some View {
+        let theme = applyOverlay ? model.customizationSettings.overlayTheme : .standard
+        let tokens = ReceptacleOverlayTokens.tokens(for: theme, pagePalette: .neutral)
+
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 12) {
                 EntityIconBadge(systemImage: systemImage, tint: iconColor, size: 52)
@@ -196,11 +229,27 @@ struct ReceptaclePageHeader<Content: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(
+            Group {
+                if theme == .sketch {
+                    Color.white
+                } else {
+                    Color.white.opacity(0.4)
+                        .background(.ultraThinMaterial)
+                }
+            },
+            in: RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous)
+        )
         .overlay {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.20), lineWidth: 1)
+            if theme == .sketch {
+                SketchBox()
+                    .stroke(tokens.cardStroke, lineWidth: tokens.strokeWidth)
+            } else {
+                RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous)
+                    .strokeBorder(tokens.cardStroke, lineWidth: tokens.strokeWidth)
+            }
         }
+        .shadow(color: .black.opacity(tokens.shadowOpacity), radius: tokens.shadowRadius, x: 0, y: tokens.shadowYOffset)
     }
 }
 
@@ -320,6 +369,138 @@ private enum CommandCenterFormatters {
     }()
 }
 
+struct SketchWavyLine: Shape {
+    var points: Int = 10
+    var amplitude: CGFloat = 1.5
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let step = rect.width / CGFloat(points)
+        path.move(to: CGPoint(x: 0, y: rect.height / 2))
+
+        for i in 1...points {
+            let x = CGFloat(i) * step
+            // Use sine waves with different frequencies to simulate hand-drawn variance without jitter
+            let wobble = sin(x * 0.5) * 0.8 + cos(x * 0.2) * 0.7
+            let y = rect.height / 2 + wobble * (amplitude / 1.5)
+            path.addLine(to: CGPoint(x: x, y: y))
+        }
+        return path
+    }
+}
+
+struct SketchBox: Shape {
+    var inset: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let rect = rect.insetBy(dx: inset, dy: inset)
+
+        // Top
+        drawWavyLine(from: CGPoint(x: rect.minX, y: rect.minY), to: CGPoint(x: rect.maxX, y: rect.minY), horizontal: true, in: &path)
+        // Right
+        drawWavyLine(from: CGPoint(x: rect.maxX, y: rect.minY), to: CGPoint(x: rect.maxX, y: rect.maxY), horizontal: false, in: &path)
+        // Bottom
+        drawWavyLine(from: CGPoint(x: rect.maxX, y: rect.maxY), to: CGPoint(x: rect.minX, y: rect.maxY), horizontal: true, in: &path)
+        // Left
+        drawWavyLine(from: CGPoint(x: rect.minX, y: rect.maxY), to: CGPoint(x: rect.minX, y: rect.minY), horizontal: false, in: &path)
+
+        return path
+    }
+
+    private func drawWavyLine(from: CGPoint, to: CGPoint, horizontal: Bool, in path: inout Path) {
+        path.move(to: from)
+        let steps = 20
+        let dx = (to.x - from.x) / CGFloat(steps)
+        let dy = (to.y - from.y) / CGFloat(steps)
+
+        for i in 1...steps {
+            let t = CGFloat(i)
+            let progress = t / CGFloat(steps)
+            // Deterministic wobble based on progress along the line
+            let wobble = sin(progress * 12.0) * 0.6 + cos(progress * 7.0) * 0.4
+
+            let targetX = from.x + t * dx
+            let targetY = from.y + t * dy
+
+            let x = targetX + (horizontal ? 0 : wobble)
+            let y = targetY + (horizontal ? wobble : 0)
+
+            path.addLine(to: CGPoint(x: x, y: y))
+        }
+    }
+}
+
+struct SketchCornerMarks: View {
+    var color: Color = .primary
+    var length: CGFloat = 8
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                // Top-left
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: length))
+                    path.addLine(to: CGPoint(x: 0, y: 0))
+                    path.addLine(to: CGPoint(x: length, y: 0))
+                }.stroke(color, lineWidth: 1.5)
+
+                // Top-right
+                Path { path in
+                    path.move(to: CGPoint(x: geo.size.width - length, y: 0))
+                    path.addLine(to: CGPoint(x: geo.size.width, y: 0))
+                    path.addLine(to: CGPoint(x: geo.size.width, y: length))
+                }.stroke(color, lineWidth: 1.5)
+
+                // Bottom-left
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: geo.size.height - length))
+                    path.addLine(to: CGPoint(x: 0, y: geo.size.height))
+                    path.addLine(to: CGPoint(x: length, y: geo.size.height))
+                }.stroke(color, lineWidth: 1.5)
+
+                // Bottom-right
+                Path { path in
+                    path.move(to: CGPoint(x: geo.size.width - length, y: geo.size.height))
+                    path.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height))
+                    path.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height - length))
+                }.stroke(color, lineWidth: 1.5)
+            }
+        }
+    }
+}
+
+struct HatchPattern: View {
+    var color: Color = .primary
+    var spacing: CGFloat = 4
+    var angle: Angle = .degrees(45)
+
+    var body: some View {
+        GeometryReader { geo in
+            Path { path in
+                let size = max(geo.size.width, geo.size.height) * 2
+                for i in stride(from: -size, through: size, by: spacing) {
+                    path.move(to: CGPoint(x: i, y: 0))
+                    path.addLine(to: CGPoint(x: i + size, y: size))
+                }
+            }
+            .stroke(color, lineWidth: 0.5)
+            .rotationEffect(angle)
+            .clipped()
+        }
+    }
+}
+
+struct SketchUnderline: View {
+    var color: Color = .primary
+
+    var body: some View {
+        SketchWavyLine(points: 8, amplitude: 1.2)
+            .stroke(color, lineWidth: 1.5)
+            .frame(height: 3)
+    }
+}
+
 extension View {
     func commandAppFont() -> some View {
         modifier(CommandCenterAppFontModifier())
@@ -333,8 +514,16 @@ extension View {
         modifier(CommandCenterDismissKeyboardToolbarModifier())
     }
 
-    func commandPageBackground() -> some View {
-        modifier(CommandPageBackgroundModifier())
+    func commandPageBackground(page: AppPage? = nil) -> some View {
+        modifier(CommandPageBackgroundModifier(page: page))
+    }
+
+    func commandCardSurface(page: AppPage? = nil, applyOverlay: Bool = false) -> some View {
+        modifier(CommandCardSurfaceModifier(page: page, applyOverlay: applyOverlay))
+    }
+
+    func commandFormBackground() -> some View {
+        modifier(CommandFormBackgroundModifier())
     }
 }
 
@@ -633,10 +822,14 @@ struct RouteMenuRow: View {
 }
 
 struct RouteMenuView: View {
+    @EnvironmentObject private var model: AppModel
     var options: [PageRouteOption] = AppPage.dashboardRouteOptions
     var onSelect: (AppPage) -> Void
 
     var body: some View {
+        let theme = model.customizationSettings.overlayTheme
+        let tokens = ReceptacleOverlayTokens.tokens(for: theme, pagePalette: .neutral)
+
         VStack(alignment: .leading, spacing: 6) {
             ForEach(options) { option in
                 Button {
@@ -653,18 +846,28 @@ struct RouteMenuView: View {
         .padding(8)
         .frame(width: 194, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Color.white.opacity(0.78))
+            Group {
+                if theme == .sketch {
+                    Color.white
+                } else {
+                    Color.white.opacity(0.9)
+                        .background(.ultraThinMaterial)
                 }
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.78), lineWidth: 1)
-                }
-                .shadow(color: Color.black.opacity(0.14), radius: 14, x: 0, y: 6)
+            },
+            in: RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous)
         )
+        .overlay {
+            if theme == .sketch {
+                SketchBox()
+                    .stroke(tokens.cardStroke, lineWidth: tokens.strokeWidth)
+
+                SketchCornerMarks(color: tokens.cardStroke.opacity(0.4), length: 12)
+            } else {
+                RoundedRectangle(cornerRadius: tokens.cornerRadius, style: .continuous)
+                    .strokeBorder(tokens.cardStroke, lineWidth: tokens.strokeWidth)
+            }
+        }
+        .shadow(color: Color.black.opacity(tokens.shadowOpacity), radius: tokens.shadowRadius, x: 0, y: tokens.shadowYOffset)
     }
 }
 
@@ -870,7 +1073,7 @@ struct ArchivePageView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Tag word bank")
                             .font(.headline.weight(.black))
-                        Text("These are starter tags to show how Atlasla can remember recurring patterns across mood, notes, links, and archived material.")
+                        Text("These are starter tags to show how the app can remember recurring patterns across mood, notes, links, and archived material.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)

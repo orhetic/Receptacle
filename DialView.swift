@@ -34,6 +34,7 @@ private struct DialMetrics {
 }
 
 struct DialView: View {
+    @EnvironmentObject private var model: AppModel
     @Binding var selectedPage: AppPage
     @Binding var isExpanded: Bool
     let previewPage: AppPage
@@ -75,13 +76,34 @@ struct DialView: View {
 
     @ViewBuilder
     private func dialShell(metrics: DialMetrics) -> some View {
-        DonutShape(innerRatio: metrics.holeRatio)
-            .fill(Color.white.opacity(isExpanded ? 0.94 : 0.92), style: FillStyle(eoFill: true))
-            .overlay {
+        let theme = model.customizationSettings.overlayTheme
+        let tokens = ReceptacleOverlayTokens.tokens(for: theme, pagePalette: .neutral)
+
+        ZStack {
+            DonutShape(innerRatio: metrics.holeRatio)
+                .fill(Color.white.opacity(isExpanded ? 0.94 : 0.92), style: FillStyle(eoFill: true))
+
+            if theme == .sketch {
                 DonutShape(innerRatio: metrics.holeRatio)
-                    .stroke(Color.white.opacity(isExpanded ? 0.24 : 0.18), lineWidth: 1)
+                    .stroke(tokens.cardStroke, lineWidth: tokens.strokeWidth)
+
+                // Add some sketch hatching if expanded
+                if isExpanded {
+                    HatchPattern(color: tokens.cardStroke.opacity(0.12), spacing: 6)
+                        .clipShape(DonutShape(innerRatio: metrics.holeRatio))
+                }
+
+                // Decorative marks
+                if isExpanded {
+                    SketchCornerMarks(color: tokens.cardStroke.opacity(0.4), length: 20)
+                        .padding(metrics.outerRadius * 0.2)
+                }
+            } else {
+                DonutShape(innerRatio: metrics.holeRatio)
+                    .stroke(tokens.cardStroke, lineWidth: tokens.strokeWidth)
             }
-            .shadow(color: .black.opacity(isExpanded ? 0.10 : 0.14), radius: isExpanded ? 16 : 12, x: 0, y: 6)
+        }
+        .shadow(color: .black.opacity(tokens.shadowOpacity), radius: tokens.shadowRadius, x: 0, y: tokens.shadowYOffset)
     }
 
     @ViewBuilder

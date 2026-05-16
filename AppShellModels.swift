@@ -38,17 +38,77 @@ enum AppPage: Int, CaseIterable, Identifiable {
         }
     }
 
-    var accentColor: Color {
+    var palette: ReceptaclePagePalette {
         switch self {
-        case .mood: return Color(red: 1.00, green: 0.34, blue: 0.72)
-        case .binder: return Color(red: 0.32, green: 0.77, blue: 1.00)
-        case .projects: return Color(red: 1.00, green: 0.62, blue: 0.20)
-        case .schedule: return Color(red: 0.26, green: 0.93, blue: 0.56)
-        case .study: return Color(red: 0.34, green: 0.86, blue: 1.00)
-        case .archive: return Color(red: 0.72, green: 0.50, blue: 1.00)
-        case .tools: return Color(red: 0.98, green: 0.86, blue: 0.28)
-        case .settings: return Color(red: 0.76, green: 0.80, blue: 0.86)
+        case .settings:
+            return ReceptaclePagePalette(
+                background: Color(hex: "#FFFFFF"),
+                primaryInk: Color(hex: "#111111"),
+                accent: Color(hex: "#B477DB"),
+                surface: .white,
+                mutedInk: Color(hex: "#111111").opacity(0.6)
+            )
+        case .mood:
+            return ReceptaclePagePalette(
+                background: Color(hex: "#E692CE"),
+                primaryInk: Color(hex: "#111111"),
+                accent: Color(hex: "#6D8FB7"),
+                surface: .white,
+                mutedInk: Color(hex: "#111111").opacity(0.6)
+            )
+        case .projects:
+            return ReceptaclePagePalette(
+                background: Color(hex: "#F9FA6B"),
+                primaryInk: Color(hex: "#111111"),
+                accent: Color(hex: "#B477DB"),
+                surface: .white,
+                mutedInk: Color(hex: "#111111").opacity(0.6)
+            )
+        case .tools:
+            return ReceptaclePagePalette(
+                background: Color(hex: "#6D8FB7"),
+                primaryInk: Color(hex: "#111111"),
+                accent: Color(hex: "#F9FA6B"),
+                surface: .white,
+                mutedInk: Color(hex: "#111111").opacity(0.6)
+            )
+        case .study:
+            return ReceptaclePagePalette(
+                background: Color(hex: "#D8A3A6"),
+                primaryInk: Color(hex: "#111111"),
+                accent: Color(hex: "#9FE3B0"),
+                surface: .white,
+                mutedInk: Color(hex: "#111111").opacity(0.6)
+            )
+        case .binder:
+            return ReceptaclePagePalette(
+                background: Color(hex: "#9FE3B0"),
+                primaryInk: Color(hex: "#111111"),
+                accent: Color(hex: "#B477DB"),
+                surface: .white,
+                mutedInk: Color(hex: "#111111").opacity(0.6)
+            )
+        case .schedule:
+            return ReceptaclePagePalette(
+                background: Color(hex: "#F06960"),
+                primaryInk: Color(hex: "#111111"),
+                accent: Color(hex: "#F9FA6B"),
+                surface: .white,
+                mutedInk: Color(hex: "#111111").opacity(0.6)
+            )
+        case .archive:
+            return ReceptaclePagePalette(
+                background: Color(hex: "#B477DB"),
+                primaryInk: Color(hex: "#111111"),
+                accent: Color(hex: "#9FE3B0"),
+                surface: .white,
+                mutedInk: Color(hex: "#111111").opacity(0.6)
+            )
         }
+    }
+
+    var accentColor: Color {
+        palette.accent
     }
 
     var description: String {

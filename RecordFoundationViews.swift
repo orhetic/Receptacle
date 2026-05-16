@@ -178,7 +178,8 @@ struct EntityModePreview: View {
 
                 modeActionRow
             }
-            .commandCardSurface(padding: 14)
+            .padding(14)
+            .commandCardSurface()
             .animation(.spring(response: 0.28, dampingFraction: 0.88), value: mode)
         }
     }

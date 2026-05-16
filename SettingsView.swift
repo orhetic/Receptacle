@@ -8,6 +8,7 @@ struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
     @AppStorage("appLockEnabled") private var appLockEnabled = false
     @AppStorage("commandCenterTheme") private var themeRaw = AppTheme.appleBasic.rawValue
+    @AppStorage("overlayTheme") private var overlayThemeRaw = ReceptacleOverlayTheme.standard.rawValue
     @AppStorage("commandCenterAppearance") private var appearanceRaw = AppAppearanceMode.system.rawValue
     @AppStorage("commandCenterFontChoice") private var fontChoiceRaw = AppFontChoice.system.rawValue
     @AppStorage("commandCenterItemViewMode") private var itemViewModeRaw = ItemViewMode.fancy.rawValue
@@ -24,6 +25,10 @@ struct SettingsView: View {
 
     private var theme: AppTheme {
         AppTheme(rawValue: themeRaw) ?? .appleBasic
+    }
+
+    private var overlayTheme: ReceptacleOverlayTheme {
+        ReceptacleOverlayTheme(rawValue: overlayThemeRaw) ?? .standard
     }
 
     private var archiveImportTypes: [UTType] {
@@ -100,6 +105,7 @@ struct SettingsView: View {
                 syncCustomizationStorageFromModel()
             }
             .onChange(of: themeRaw) { _, _ in persistCustomization() }
+            .onChange(of: overlayThemeRaw) { _, _ in persistCustomization() }
             .onChange(of: appearanceRaw) { _, _ in persistCustomization() }
         .onChange(of: fontChoiceRaw) { _, _ in persistCustomization() }
             .onChange(of: itemViewModeRaw) { _, _ in persistCustomization() }
@@ -115,7 +121,8 @@ struct SettingsView: View {
         ReceptaclePageHeader(
             title: "Settings",
             systemImage: "gearshape.fill",
-            iconColor: .blue
+            iconColor: .blue,
+            applyOverlay: true
         ) {
             EmptyView()
         }
@@ -123,6 +130,21 @@ struct SettingsView: View {
 
     private var themePanel: some View {
         SettingsPanel(title: "Display", systemImage: "paintpalette.fill") {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Overlay Theme")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.secondary)
+
+                Picker("Overlay Theme", selection: $overlayThemeRaw) {
+                    ForEach(ReceptacleOverlayTheme.allCases) { theme in
+                        Text(theme.displayName).tag(theme.rawValue)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .commandSelectionHaptic(trigger: overlayThemeRaw)
+            }
+            .padding(.bottom, 8)
+
             Picker("Theme", selection: $themeRaw) {
                 ForEach(AppTheme.allCases) { theme in
                     Text(theme.displayName).tag(theme.rawValue)
@@ -419,6 +441,7 @@ struct SettingsView: View {
     private func syncCustomizationStorageFromModel() {
         let settings = model.customizationSettings
         themeRaw = settings.theme.rawValue
+        overlayThemeRaw = settings.overlayTheme.rawValue
         appearanceRaw = settings.appearanceMode.rawValue
         fontChoiceRaw = settings.fontChoice.rawValue
         itemViewModeRaw = settings.itemViewMode.rawValue
@@ -434,6 +457,7 @@ struct SettingsView: View {
     private func persistCustomization() {
         var settings = model.customizationSettings
         settings.theme = AppTheme(rawValue: themeRaw) ?? .appleBasic
+        settings.overlayTheme = ReceptacleOverlayTheme(rawValue: overlayThemeRaw) ?? .standard
         settings.appearanceMode = AppAppearanceMode(rawValue: appearanceRaw) ?? .system
         settings.fontChoice = AppFontChoice(rawValue: fontChoiceRaw) ?? .system
         settings.itemViewMode = ItemViewMode(rawValue: itemViewModeRaw) ?? .fancy
@@ -471,7 +495,8 @@ private struct SettingsPanel<Content: View>: View {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .commandCardSurface()
+        .padding(14)
+        .commandCardSurface(page: .settings, applyOverlay: true)
     }
 }
 
@@ -669,7 +694,8 @@ private struct ImportReviewSheet: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.secondary)
                     }
-                    .commandCardSurface()
+                    .padding(14)
+                    .commandCardSurface(page: .settings, applyOverlay: true)
 
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 136), spacing: 10)], spacing: 10) {
                         StatTile(title: "Records", value: summary.totalRecords, systemImage: "square.stack.3d.up")
@@ -691,7 +717,8 @@ private struct ImportReviewSheet: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
-                    .commandCardSurface()
+                    .padding(14)
+                    .commandCardSurface(page: .settings, applyOverlay: true)
 
                     Button {
                         merge()

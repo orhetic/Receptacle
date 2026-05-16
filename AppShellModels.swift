@@ -223,7 +223,14 @@ enum AppShellMetrics {
     static let collapsedDialReservedHeight: CGFloat = collapsedDialDiameter + 28
     static let dialReservedWidth: CGFloat = collapsedDialReservedWidth
     static let dialReservedHeight: CGFloat = collapsedDialReservedHeight
-    static let bottomChromeHeight: CGFloat = 176
+    static let bottomChromeHeight: CGFloat = 230
+    static let deckTopPadding: CGFloat = 28
+    static let deckSidePadding: CGFloat = 28
+    static let deckControlSpacing: CGFloat = 14
+    static let deckSubmitButtonSize: CGFloat = 64
+    static let deckInputHeight: CGFloat = 126
+    static let deckInputCornerRadius: CGFloat = 28
+    static let deckTrailingDialClearance: CGFloat = 170
     static let contentPadding: CGFloat = 18
     static let panelCornerRadius: CGFloat = 30
     static let bottomBandFraction: CGFloat = 0.2

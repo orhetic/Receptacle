@@ -17,66 +17,63 @@ struct BottomControlDock: View {
     var onChooseDestination: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: BottomConsoleMetrics.fieldToButtonGap) {
+        HStack(alignment: .top, spacing: AppShellMetrics.deckControlSpacing) {
             Button(action: onChooseDestination) {
                 Image(systemName: isRoutingMenuVisible ? "xmark" : "arrow.right")
-                    .font(.system(size: 16, weight: .black))
-                    .foregroundStyle(Color.white.opacity(0.96))
-                    .frame(width: BottomConsoleMetrics.submitButtonSize, height: BottomConsoleMetrics.submitButtonSize)
+                    .font(.system(size: 28, weight: .bold))
+                    .foregroundStyle(Color.white.opacity(0.82))
+                    .frame(width: AppShellMetrics.deckSubmitButtonSize, height: AppShellMetrics.deckSubmitButtonSize)
                     .background {
-                        RoundedRectangle(cornerRadius: BottomConsoleMetrics.cornerRadius - 4, style: .continuous)
+                        RoundedRectangle(cornerRadius: 22, style: .continuous)
                             .fill(.ultraThinMaterial)
                             .overlay {
-                                RoundedRectangle(cornerRadius: BottomConsoleMetrics.cornerRadius - 4, style: .continuous)
-                                    .fill(Color.white.opacity(0.18))
+                                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                    .fill(Color.white.opacity(0.14))
+                            }
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                    .strokeBorder(Color.white.opacity(0.24), lineWidth: 1)
                             }
                     }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: BottomConsoleMetrics.cornerRadius - 4, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.34), lineWidth: 1)
-                    }
-                    .shadow(color: .white.opacity(0.10), radius: 2, x: 0, y: 0)
             }
             .buttonStyle(DashboardPressButtonStyle())
             .accessibilityLabel(Text(isRoutingMenuVisible ? "Close routing menu" : "Open routing menu"))
             .accessibilityHint(Text("Chooses where the current input should go"))
 
-            TextField(
-                "",
-                text: $draft.title,
-                prompt: Text("Enter name…").foregroundStyle(Color.white.opacity(0.58)),
-                axis: .vertical
-            )
-                .textInputAutocapitalization(.words)
-                .disableAutocorrection(true)
-                .textFieldStyle(.plain)
-                .font(.custom("Atkinson Hyperlegible", size: 16, relativeTo: .body))
-                .fontWeight(.semibold)
-                .foregroundStyle(Color.white.opacity(0.96))
-                .tint(Color.white.opacity(0.96))
-                .lineLimit(1...4)
-                .frame(maxWidth: .infinity, minHeight: BottomConsoleMetrics.fieldMinHeight, maxHeight: BottomConsoleMetrics.fieldMaxHeight, alignment: .topLeading)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 6)
-                .background {
-                    RoundedRectangle(cornerRadius: BottomConsoleMetrics.cornerRadius, style: .continuous)
-                        .fill(.ultraThinMaterial)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: BottomConsoleMetrics.cornerRadius, style: .continuous)
-                                .fill(Color.white.opacity(0.16))
-                        }
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: AppShellMetrics.deckInputCornerRadius, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: AppShellMetrics.deckInputCornerRadius, style: .continuous)
+                            .fill(Color.white.opacity(0.13))
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: AppShellMetrics.deckInputCornerRadius, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.24), lineWidth: 1)
+                    }
+
+                if draft.title.isEmpty {
+                    Text("Enter name...")
+                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                        .foregroundStyle(Color.white.opacity(0.35))
+                        .padding(.top, 18)
+                        .padding(.leading, 22)
                 }
-                .overlay {
-                    RoundedRectangle(cornerRadius: BottomConsoleMetrics.cornerRadius, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.34), lineWidth: 1)
-                }
-                .shadow(color: .white.opacity(0.08), radius: 2, x: 0, y: 0)
-                .layoutPriority(1)
-                .accessibilityLabel(Text("Enter name"))
+
+                TextField("", text: $draft.title, axis: .vertical)
+                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.white)
+                    .tint(Color.white)
+                    .padding(.top, 16)
+                    .padding(.horizontal, 22)
+                    .accessibilityLabel(Text("Enter name"))
+            }
+            .frame(height: AppShellMetrics.deckInputHeight)
+            .layoutPriority(1)
         }
-        .padding(.horizontal, BottomConsoleMetrics.horizontalPadding)
-        .padding(.trailing, BottomConsoleMetrics.trailingDialClearance)
-        .padding(.bottom, BottomConsoleMetrics.bottomPadding)
+        .padding(.leading, AppShellMetrics.deckSidePadding)
+        .padding(.top, AppShellMetrics.deckTopPadding)
+        .padding(.trailing, AppShellMetrics.deckTrailingDialClearance)
     }
 }
 

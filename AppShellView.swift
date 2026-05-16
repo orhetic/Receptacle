@@ -78,34 +78,13 @@ struct AppShellView: View {
                 .allowsHitTesting(true)
                 .zIndex(20)
 
-                if !isDialExpanded {
-                    DecorativeDialArc()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                        .offset(x: 96, y: 84)
-                        .ignoresSafeArea(edges: [.bottom, .trailing])
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                        .transition(.opacity.combined(with: .scale(scale: 0.985)))
-                        .zIndex(7)
-                }
-
-                if !isDialExpanded {
-                    CollapsedDialButtonSurface(page: selectedPage)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                        .offset(x: 8, y: 12)
-                        .ignoresSafeArea(edges: [.bottom, .trailing])
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                        .transition(.opacity.combined(with: .scale(scale: 0.92)))
-                        .zIndex(10)
-                }
-
                 if keyboardHeight > 0 {
                     KeyboardDismissBubble(bottomInset: keyboardHeight + 12) {
                         UIApplication.dismissActiveKeyboard()
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .padding(.trailing, 16)
+                    .padding(.trailing, 92)
+                    .padding(.bottom, 10)
                     .allowsHitTesting(true)
                     .zIndex(30)
                     .transition(.opacity.combined(with: .scale(scale: 0.92)))
@@ -216,26 +195,6 @@ struct AppShellView: View {
     }
 }
 
-private struct CollapsedDialButtonSurface: View {
-    let page: AppPage
-
-    var body: some View {
-        Circle()
-            .fill(Color.white.opacity(0.96))
-            .frame(width: 112, height: 112)
-            .overlay {
-                Image(systemName: page.iconName)
-                    .font(.system(size: 38, weight: .black))
-                    .foregroundStyle(page.palette.background)
-            }
-            .overlay {
-                Circle()
-                    .strokeBorder(Color.white.opacity(0.72), lineWidth: 1)
-            }
-            .shadow(color: .black.opacity(0.10), radius: 14, x: 0, y: 4)
-    }
-}
-
 private struct BottomChromeLayer: View {
     @EnvironmentObject private var model: AppModel
 
@@ -247,11 +206,8 @@ private struct BottomChromeLayer: View {
             Spacer(minLength: 0)
 
             Rectangle()
-                .fill(theme == .sketch ? Color.white : .ultraThinMaterial)
-                .overlay {
-                    Rectangle()
-                        .fill(Color.white.opacity(0.16))
-                }
+                .fill(theme == .sketch ? Color.white : Color.white.opacity(0.28))
+                .background(theme == .sketch ? nil : .ultraThinMaterial)
                 .overlay(alignment: .top) {
                     if theme == .sketch {
                         SketchWavyLine(points: 20, amplitude: 1.2)
@@ -301,18 +257,6 @@ private struct BottomPanelShape: Shape {
     }
 }
 
-private struct DecorativeDialArc: View {
-    var body: some View {
-        Circle()
-            .trim(from: 0.592, to: 0.962)
-            .stroke(
-                Color.white.opacity(0.18),
-                style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round)
-            )
-            .rotationEffect(.degrees(18))
-            .frame(width: 276, height: 276)
-    }
-}
 
 private struct KeyboardDismissBubble: View {
     var bottomInset: CGFloat

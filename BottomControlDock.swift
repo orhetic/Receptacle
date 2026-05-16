@@ -17,7 +17,7 @@ struct BottomControlDock: View {
     var onChooseDestination: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: AppShellMetrics.deckControlSpacing) {
+        HStack(alignment: .center, spacing: AppShellMetrics.deckControlSpacing) {
             Button(action: onChooseDestination) {
                 Image(systemName: isRoutingMenuVisible ? "xmark" : "arrow.right")
                     .font(.system(size: 28, weight: .bold))
@@ -40,7 +40,7 @@ struct BottomControlDock: View {
             .accessibilityLabel(Text(isRoutingMenuVisible ? "Close routing menu" : "Open routing menu"))
             .accessibilityHint(Text("Chooses where the current input should go"))
 
-            ZStack(alignment: .topLeading) {
+            ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: AppShellMetrics.deckInputCornerRadius, style: .continuous)
                     .fill(.ultraThinMaterial)
                     .overlay {
@@ -54,17 +54,16 @@ struct BottomControlDock: View {
 
                 if draft.title.isEmpty {
                     Text("Enter name...")
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color.white.opacity(0.35))
-                        .padding(.top, 18)
-                        .padding(.leading, 22)
+                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .foregroundStyle(Color.white.opacity(0.45))
+                        .padding(.horizontal, 22)
                 }
 
-                TextField("", text: $draft.title, axis: .vertical)
-                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                TextField("", text: $draft.title)
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
                     .foregroundStyle(Color.white)
                     .tint(Color.white)
-                    .padding(.top, 16)
+                    .lineLimit(1)
                     .padding(.horizontal, 22)
                     .accessibilityLabel(Text("Enter name"))
             }

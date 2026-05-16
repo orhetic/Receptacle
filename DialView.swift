@@ -45,25 +45,33 @@ struct DialView: View {
             let center = dialCenter(in: geo, radius: metrics.outerRadius)
 
             ZStack {
-                if isExpanded {
-                    dialShell(metrics: metrics)
-                        .frame(width: metrics.animatedDiameter, height: metrics.animatedDiameter)
-                        .position(center)
-                        .animation(.spring(response: 0.32, dampingFraction: 0.84), value: isExpanded)
+                dialShell(metrics: metrics)
+                    .frame(width: metrics.animatedDiameter, height: metrics.animatedDiameter)
+                    .position(center)
 
+                if isExpanded {
                     expandedViewport(center: center, metrics: metrics, previewPage: previewPage)
+                } else {
+                    collapsedViewport(center: center, metrics: metrics)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(.spring(response: 0.34, dampingFraction: 0.86), value: isExpanded)
         }
     }
 
     private func dialCenter(in geo: GeometryProxy, radius: CGFloat) -> CGPoint {
-        let offset = max(4, radius * 0.03)
-        return CGPoint(
-            x: geo.size.width + offset,
-            y: geo.size.height + offset
-        )
+        if isExpanded {
+            return CGPoint(
+                x: geo.size.width + 6,
+                y: geo.size.height + 6
+            )
+        } else {
+            return CGPoint(
+                x: geo.size.width + 34,
+                y: geo.size.height + 42
+            )
+        }
     }
 
     private func position(angleDegrees: Double, center: CGPoint, radius: CGFloat) -> CGPoint {
@@ -104,6 +112,18 @@ struct DialView: View {
             }
         }
         .shadow(color: .black.opacity(tokens.shadowOpacity), radius: tokens.shadowRadius, x: 0, y: tokens.shadowYOffset)
+    }
+
+    @ViewBuilder
+    private func collapsedViewport(center: CGPoint, metrics: DialMetrics) -> some View {
+        let position = self.position(angleDegrees: 225, center: center, radius: metrics.outerRadius * 0.55)
+        DialItemView(
+            page: selectedPage,
+            isSelected: true,
+            isExpanded: false,
+            size: AppShellMetrics.collapsedDialIconSize * 2.0
+        )
+        .position(position)
     }
 
     @ViewBuilder
@@ -184,10 +204,18 @@ private struct DialItemView: View {
                     .minimumScaleFactor(0.72)
             }
         }
-        .foregroundStyle(isSelected ? page.accentColor : .black.opacity(isExpanded ? 0.72 : 0.88))
+        .foregroundStyle(iconColor(for: page).opacity(isSelected ? 1.0 : 0.72))
+        .shadow(color: Color.black.opacity(page == .projects ? 0.14 : 0.08), radius: 1, x: 0, y: 1)
         .frame(width: size, height: size)
         .padding(isExpanded ? 0 : 1)
         .scaleEffect(isSelected ? 1.08 : 1.0)
         .contentShape(Circle())
+    }
+
+    private func iconColor(for page: AppPage) -> Color {
+        if page == .settings {
+            return Color(hex: "#111111")
+        }
+        return page.palette.background
     }
 }

@@ -37,9 +37,7 @@ struct AppShellView: View {
 
                 BottomChromeLayer()
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .ignoresSafeArea(edges: .bottom)
-                    .allowsHitTesting(false)
-                    .zIndex(0)
+                    .zIndex(2)
 
                 if isRoutingMenuVisible {
                     RouteMenuView { route in
@@ -52,7 +50,7 @@ struct AppShellView: View {
                     .padding(.leading, 14)
                     .padding(.bottom, bottomChromeHeight + 18)
                     .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: .bottomLeading)).combined(with: .move(edge: .bottom)))
-                    .zIndex(15)
+                    .zIndex(4)
                 }
 
                 BottomControlDock(
@@ -65,10 +63,10 @@ struct AppShellView: View {
                         }
                     }
                 )
+                .frame(height: bottomChromeHeight, alignment: .topLeading)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .safeAreaPadding(.bottom, 8)
                 .allowsHitTesting(!isDialExpanded)
-                .zIndex(5)
+                .zIndex(6)
 
                 DialView(
                     selectedPage: $selectedPage,
@@ -88,18 +86,18 @@ struct AppShellView: View {
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                         .transition(.opacity.combined(with: .scale(scale: 0.985)))
-                        .zIndex(19)
+                        .zIndex(7)
                 }
 
                 if !isDialExpanded {
-                    CollapsedDialSliver()
+                    CollapsedDialButtonSurface(page: selectedPage)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                        .offset(x: 30, y: 32)
+                        .offset(x: 8, y: 12)
                         .ignoresSafeArea(edges: [.bottom, .trailing])
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                         .transition(.opacity.combined(with: .scale(scale: 0.92)))
-                        .zIndex(21)
+                        .zIndex(10)
                 }
 
                 if keyboardHeight > 0 {
@@ -218,15 +216,23 @@ struct AppShellView: View {
     }
 }
 
-private struct CollapsedDialSliver: View {
+private struct CollapsedDialButtonSurface: View {
+    let page: AppPage
+
     var body: some View {
         Circle()
             .fill(Color.white.opacity(0.96))
-            .frame(width: 52, height: 52)
+            .frame(width: 112, height: 112)
+            .overlay {
+                Image(systemName: page.iconName)
+                    .font(.system(size: 38, weight: .black))
+                    .foregroundStyle(page.palette.background)
+            }
             .overlay {
                 Circle()
-                    .strokeBorder(Color.white.opacity(0.76), lineWidth: 1)
+                    .strokeBorder(Color.white.opacity(0.72), lineWidth: 1)
             }
+            .shadow(color: .black.opacity(0.10), radius: 14, x: 0, y: 4)
     }
 }
 
@@ -240,11 +246,11 @@ private struct BottomChromeLayer: View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
 
-            BottomPanelShape(bottomCornerRadius: 12)
+            Rectangle()
                 .fill(theme == .sketch ? Color.white : .ultraThinMaterial)
                 .overlay {
-                    RoundedRectangle(cornerRadius: 0, style: .continuous)
-                        .fill(Color.white.opacity(0.18))
+                    Rectangle()
+                        .fill(Color.white.opacity(0.16))
                 }
                 .overlay(alignment: .top) {
                     if theme == .sketch {
@@ -253,13 +259,15 @@ private struct BottomChromeLayer: View {
                             .frame(height: 2)
                     } else {
                         Rectangle()
-                            .fill(tokens.cardStroke)
-                            .frame(height: tokens.strokeWidth)
+                            .fill(Color.white.opacity(0.35))
+                            .frame(height: 1)
                     }
                 }
                 .frame(height: AppShellMetrics.bottomChromeHeight)
-                .shadow(color: .black.opacity(tokens.shadowOpacity), radius: tokens.shadowRadius, x: 0, y: tokens.shadowYOffset)
+                .shadow(color: .black.opacity(0.10), radius: 18, x: 0, y: -8)
         }
+        .ignoresSafeArea(edges: .bottom)
+        .allowsHitTesting(false)
     }
 }
 
@@ -298,7 +306,7 @@ private struct DecorativeDialArc: View {
         Circle()
             .trim(from: 0.592, to: 0.962)
             .stroke(
-                Color.white.opacity(0.98),
+                Color.white.opacity(0.18),
                 style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round)
             )
             .rotationEffect(.degrees(18))
